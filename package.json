@@ -1,0 +1,39 @@
+{
+  "name": "xing-health",
+  "version": "1.0.0",
+  "private": true,
+  "description": "跨平台健康追踪 App — Monorepo",
+  "scripts": {
+    "dev": "turbo run dev",
+    "dev:web": "turbo run dev --filter=@xing-health/web",
+    "dev:mobile": "turbo run dev --filter=@xing-health/mobile",
+    "dev:api": "turbo run dev --filter=@xing-health/api",
+    "dev:sleep": "cd services/sleep-analysis && python main.py",
+    "dev:all": "concurrently -n db,api,py,web -c blue,green,yellow,cyan \"pnpm db:up\" \"pnpm dev:api\" \"pnpm dev:sleep\" \"pnpm dev:web\"",
+    "build": "turbo run build",
+    "build:web": "turbo run build --filter=@xing-health/web",
+    "build:mobile": "turbo run build --filter=@xing-health/mobile",
+    "build:api": "turbo run build --filter=@xing-health/api",
+    "lint": "turbo run lint",
+    "typecheck": "turbo run typecheck",
+    "clean": "turbo run clean && rm -rf node_modules",
+    "db:up": "docker compose up -d",
+    "db:down": "docker compose down",
+    "db:init": "cd services/api && pnpm prisma migrate dev --name init && pnpm prisma db seed",
+    "db:reset": "cd services/api && pnpm prisma migrate reset --force",
+    "db:generate": "turbo run db:generate --filter=@xing-health/api",
+    "db:migrate": "turbo run db:migrate --filter=@xing-health/api",
+    "db:studio": "turbo run db:studio --filter=@xing-health/api",
+    "setup": "pnpm install && pnpm db:up && cd services/api && (cp -n .env.example .env 2>/dev/null || true) && pnpm prisma migrate dev --name init && pnpm prisma db seed && pnpm prisma generate && cd ../sleep-analysis && pip install -r requirements.txt",
+    "setup:check": "node scripts/check-env.mjs"
+  },
+  "engines": {
+    "node": ">=18.0.0",
+    "pnpm": ">=8.0.0"
+  },
+  "packageManager": "pnpm@8.15.0",
+  "devDependencies": {
+    "turbo": "^2.9.18",
+    "concurrently": "^8.2.2"
+  }
+}

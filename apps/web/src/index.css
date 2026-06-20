@@ -1,0 +1,133 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ============================================================
+   XingHealth Web — 全局样式
+   ============================================================ */
+
+@layer base {
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
+
+  html {
+    scroll-behavior: smooth;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    font-family: "Inter", system-ui, -apple-system, sans-serif;
+    background-color: theme("colors.surface.900");
+    color: theme("colors.surface.50");
+    min-height: 100vh;
+  }
+
+  #root {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* 自定义滚动条 */
+  ::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: theme("colors.surface.800");
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: theme("colors.surface.700");
+    border-radius: 3px;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background: theme("colors.brand.500");
+  }
+}
+
+@layer components {
+  /* ---- 卡片 ---- */
+  .card {
+    @apply rounded-2xl bg-surface-800 p-6 border transition-colors duration-200;
+    border-color: theme("colors.surface.700");
+    border-opacity: 0.5;
+  }
+  .card:hover {
+    border-color: theme("colors.surface.700");
+    border-opacity: 1;
+  }
+
+  /* ---- 主按钮 ---- */
+  .btn-primary {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl
+           bg-brand-500 px-6 py-3 text-sm font-semibold text-white
+           transition-all duration-200;
+  }
+  .btn-primary:hover {
+    background-color: theme("colors.brand.400");
+  }
+  .btn-primary:active {
+    transform: scale(0.98);
+  }
+  .btn-primary:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  /* ---- 次按钮 ---- */
+  .btn-secondary {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl
+           bg-surface-700 px-6 py-3 text-sm font-semibold text-surface-100
+           transition-all duration-200;
+  }
+  .btn-secondary:hover {
+    background-color: theme("colors.surface.600");
+  }
+  .btn-secondary:active {
+    transform: scale(0.98);
+  }
+
+  /* ---- 输入框 ---- */
+  .input-field {
+    @apply w-full rounded-xl bg-surface-800 border px-4 py-3 text-sm
+           text-surface-50 transition-all duration-200;
+    border-color: theme("colors.surface.700");
+  }
+  .input-field::placeholder {
+    color: theme("colors.surface.700");
+    opacity: 0.6;
+  }
+  .input-field:focus {
+    border-color: theme("colors.brand.500");
+    outline: none;
+    box-shadow: 0 0 0 2px rgba(14, 165, 233, 0.2);
+  }
+
+  /* ---- Badge 基础 ---- */
+  .badge {
+    @apply inline-flex items-center rounded-full px-3 py-1 text-xs font-medium;
+  }
+
+  .badge-brand {
+    @apply bg-brand-500/10 text-brand-400;
+  }
+
+  .badge-success {
+    @apply bg-emerald-500/10 text-emerald-400;
+  }
+
+  .badge-warning {
+    @apply bg-amber-500/10 text-amber-400;
+  }
+
+  .badge-error {
+    @apply bg-red-500/10 text-red-400;
+  }
+}

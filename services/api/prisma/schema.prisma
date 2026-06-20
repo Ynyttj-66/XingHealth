@@ -1,0 +1,97 @@
+// XingHealth API — Prisma Schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ============================================================
+// 用户档案
+// ============================================================
+model UserProfile {
+  id     String @id @default(uuid())
+  name   String
+  age    Int
+  height Float
+  weight Float
+  gender String @default("other") // male | female | other
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  workoutRecords WorkoutRecord[]
+  dietRecords    DietRecord[]
+  sleepRecords   SleepRecord[]
+
+  @@map("user_profiles")
+}
+
+// ============================================================
+// 运动记录
+// ============================================================
+model WorkoutRecord {
+  id     String @id @default(uuid())
+  type   String // running | cycling | swimming | walking | yoga | ...
+  duration Int    // 分钟
+  calories Float
+
+  userId   String
+  user     UserProfile @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  timestamp DateTime @default(now())
+
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([userId])
+  @@index([userId, timestamp])
+  @@map("workout_records")
+}
+
+// ============================================================
+// 饮食记录
+// ============================================================
+model DietRecord {
+  id       String @id @default(uuid())
+  foodName String @map("food_name")
+  calories Float
+  protein  Float
+  carbs    Float
+  fat      Float
+  mealType String @map("meal_type") // breakfast | lunch | dinner | snack
+
+  userId   String
+  user     UserProfile @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  timestamp DateTime @default(now())
+
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([userId])
+  @@index([userId, timestamp])
+  @@map("diet_records")
+}
+
+// ============================================================
+// 睡眠记录
+// ============================================================
+model SleepRecord {
+  id              String @id @default(uuid())
+  startTime       DateTime @map("start_time")
+  endTime         DateTime @map("end_time")
+  quality         String // poor | fair | good | excellent
+  deepSleepMinutes Int @map("deep_sleep_minutes")
+  remMinutes      Int @map("rem_minutes")
+
+  userId   String
+  user     UserProfile @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([userId])
+  @@index([userId, startTime])
+  @@map("sleep_records")
+}
