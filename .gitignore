@@ -39,6 +39,10 @@ android/
 # Database
 prisma/migrations/*/migration_lock.toml
 
+# Python
+__pycache__/
+*.pyc
+
 # Test
 coverage/
 .nyc_output/
