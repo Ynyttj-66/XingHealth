@@ -19,12 +19,12 @@
     "clean": "turbo run clean && rm -rf node_modules",
     "db:up": "docker compose up -d",
     "db:down": "docker compose down",
-    "db:init": "cd services/api && pnpm prisma migrate dev --name init && pnpm prisma db seed",
+    "db:init": "cd services/api && pnpm prisma db push --accept-data-loss && pnpm prisma generate && pnpm prisma db seed",
     "db:reset": "cd services/api && pnpm prisma migrate reset --force",
     "db:generate": "turbo run db:generate --filter=@xing-health/api",
     "db:migrate": "turbo run db:migrate --filter=@xing-health/api",
     "db:studio": "turbo run db:studio --filter=@xing-health/api",
-    "setup": "pnpm install && pnpm db:up && cd services/api && (cp -n .env.example .env 2>/dev/null || true) && pnpm prisma migrate dev --name init && pnpm prisma db seed && pnpm prisma generate && cd ../sleep-analysis && pip install -r requirements.txt",
+    "setup": "pnpm install && pnpm db:up && cd services/api && (cp -n .env.example .env 2>/dev/null || true) && pnpm prisma db push --accept-data-loss && pnpm prisma generate && pnpm prisma db seed && cd ../sleep-analysis && pip install -r requirements.txt",
     "setup:check": "node scripts/check-env.mjs"
   },
   "engines": {

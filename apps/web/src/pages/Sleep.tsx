@@ -18,7 +18,8 @@ const QUALITY_COLORS: Record<SleepQuality, string> = {
 };
 
 export function Sleep() {
-  const { sleeps, addSleep, removeSleep } = useHealthStore();
+  const { sleeps, addSleep, removeSleep, loading, error, clearError } =
+    useHealthStore();
   const [showForm, setShowForm] = useState(false);
 
   const [form, setForm] = useState({
@@ -29,18 +30,31 @@ export function Sleep() {
     remMinutes: 90,
   });
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const [submitError, setSubmitError] = useState<string | null>(null);
+
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    addSleep({
-      id: crypto.randomUUID(),
-      userId: "",
-      startTime: new Date(form.startTime).toISOString(),
-      endTime: new Date(form.endTime).toISOString(),
-      quality: form.quality,
-      deepSleepMinutes: form.deepSleepMinutes,
-      remMinutes: form.remMinutes,
-    });
-    setShowForm(false);
+    setSubmitError(null);
+    try {
+      await addSleep({
+        startTime: new Date(form.startTime).toISOString(),
+        endTime: new Date(form.endTime).toISOString(),
+        quality: form.quality,
+        deepSleepMinutes: form.deepSleepMinutes,
+        remMinutes: form.remMinutes,
+      });
+      setShowForm(false);
+    } catch {
+      setSubmitError(error ?? "保存失败");
+    }
+  };
+
+  const handleDelete = async (id: string) => {
+    try {
+      await removeSleep(id);
+    } catch {
+      // 错误由 store 管理
+    }
   };
 
   const getDurationHours = (start: string, end: string) => {
@@ -58,15 +72,35 @@ export function Sleep() {
           </h1>
           <p className="text-surface-400 mt-1">追踪每一夜的睡眠质量</p>
         </div>
-        <button onClick={() => setShowForm(!showForm)} className="btn-primary">
+        <button
+          onClick={() => {
+            setShowForm(!showForm);
+            setSubmitError(null);
+            clearError();
+          }}
+          disabled={loading}
+          className="btn-primary"
+        >
           <Plus className="h-4 w-4" />
           新增
         </button>
       </div>
 
+      {/* 错误 */}
+      {error && (
+        <div className="rounded-lg bg-red-500/10 border border-red-500/20 px-4 py-3 text-sm text-red-400">
+          {error}
+        </div>
+      )}
+
       {showForm && (
         <div className="card">
           <form onSubmit={handleSubmit} className="space-y-4">
+            {submitError && (
+              <div className="rounded-lg bg-red-500/10 border border-red-500/20 px-4 py-3 text-sm text-red-400">
+                {submitError}
+              </div>
+            )}
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
                 <label className="block text-sm font-medium text-surface-300 mb-1">
@@ -138,7 +172,9 @@ export function Sleep() {
               </div>
             </div>
             <div className="flex gap-2">
-              <button type="submit" className="btn-primary">保存</button>
+              <button type="submit" disabled={loading} className="btn-primary">
+                {loading ? "保存中..." : "保存"}
+              </button>
               <button type="button" onClick={() => setShowForm(false)} className="btn-secondary">
                 取消
               </button>
@@ -147,7 +183,14 @@ export function Sleep() {
         </div>
       )}
 
-      {sleeps.length === 0 ? (
+      {/* 加载指示器 */}
+      {loading && (
+        <div className="flex justify-center py-4">
+          <div className="animate-spin h-6 w-6 border-2 border-violet-500 border-t-transparent rounded-full" />
+        </div>
+      )}
+
+      {!loading && sleeps.length === 0 ? (
         <div className="card text-center py-16">
           <Moon className="h-12 w-12 mx-auto text-surface-600 mb-4" />
           <p className="text-surface-500">还没有睡眠记录</p>
@@ -189,7 +232,8 @@ export function Sleep() {
                   </div>
                 </div>
                 <button
-                  onClick={() => removeSleep(s.id)}
+                  onClick={() => void handleDelete(s.id)}
+                  disabled={loading}
                   className="p-2 rounded-lg hover:bg-red-500/10 text-surface-500 hover:text-red-400 transition-colors"
                 >
                   <Trash2 className="h-4 w-4" />

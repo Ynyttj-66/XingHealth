@@ -1,10 +1,17 @@
 import { useEffect } from "react";
 import { Link } from "react-router-dom";
 import { useHealthStore } from "../store/healthStore";
-import { Activity, UtensilsCrossed, Moon, Flame, TrendingUp } from "lucide-react";
+import {
+  Activity,
+  UtensilsCrossed,
+  Moon,
+  Flame,
+  TrendingUp,
+  Target,
+} from "lucide-react";
 
 export function Dashboard() {
-  const { profile, workouts, diets, sleeps, loading, error, fetchDashboardData } =
+  const { profile, workouts, diets, sleeps, totals, loading, error, fetchDashboardData } =
     useHealthStore();
 
   useEffect(() => {
@@ -55,6 +62,24 @@ export function Dashboard() {
       textColor: "text-violet-400",
     },
   ];
+
+  // 本周运动次数
+  const weekStart = new Date();
+  weekStart.setDate(weekStart.getDate() - weekStart.getDay());
+  weekStart.setHours(0, 0, 0, 0);
+  const thisWeekWorkouts = workouts.filter(
+    (w) => new Date(w.timestamp) >= weekStart,
+  );
+  const weeklyWorkoutCount = thisWeekWorkouts.length;
+
+  // 昨晚睡眠时长
+  const lastSleep = sleeps[0];
+  const lastSleepHours =
+    lastSleep
+      ? (new Date(lastSleep.endTime).getTime() -
+          new Date(lastSleep.startTime).getTime()) /
+        3600000
+      : null;
 
   // ---- 加载状态 ----
   if (loading) {
@@ -115,6 +140,109 @@ export function Dashboard() {
           </div>
         ))}
       </div>
+
+      {/* 目标进度（P6） */}
+      {profile &&
+        (profile.dailyCalorieGoal ||
+          profile.dailyProteinGoal ||
+          profile.weeklyWorkoutGoal ||
+          profile.dailySleepGoalHours) && (
+          <div className="card">
+            <h2 className="text-lg font-bold mb-4 flex items-center gap-2">
+              <Target className="h-5 w-5 text-emerald-400" />
+              目标进度
+            </h2>
+            <div className="grid gap-4 sm:grid-cols-2">
+              {/* 卡路里目标 */}
+              {profile.dailyCalorieGoal && (
+                <div>
+                  <div className="flex justify-between text-sm mb-1">
+                    <span className="text-surface-400">今日摄入</span>
+                    <span className="text-surface-300">
+                      {Math.round(totalCaloriesEaten)} / {profile.dailyCalorieGoal} kcal
+                    </span>
+                  </div>
+                  <div className="h-2 rounded-full bg-surface-700 overflow-hidden">
+                    <div
+                      className={`h-full rounded-full transition-all ${
+                        totalCaloriesEaten > profile.dailyCalorieGoal
+                          ? "bg-red-500"
+                          : "bg-emerald-500"
+                      }`}
+                      style={{
+                        width: `${Math.min(100, (totalCaloriesEaten / profile.dailyCalorieGoal) * 100)}%`,
+                      }}
+                    />
+                  </div>
+                </div>
+              )}
+
+              {/* 蛋白质目标 */}
+              {profile.dailyProteinGoal && (
+                <div>
+                  <div className="flex justify-between text-sm mb-1">
+                    <span className="text-surface-400">今日蛋白质</span>
+                    <span className="text-surface-300">
+                      {Math.round(totals.totalProtein)} / {profile.dailyProteinGoal} g
+                    </span>
+                  </div>
+                  <div className="h-2 rounded-full bg-surface-700 overflow-hidden">
+                    <div
+                      className="h-full rounded-full bg-blue-500 transition-all"
+                      style={{
+                        width: `${Math.min(100, (totals.totalProtein / profile.dailyProteinGoal) * 100)}%`,
+                      }}
+                    />
+                  </div>
+                </div>
+              )}
+
+              {/* 运动目标 */}
+              {profile.weeklyWorkoutGoal && (
+                <div>
+                  <div className="flex justify-between text-sm mb-1">
+                    <span className="text-surface-400">本周运动</span>
+                    <span className="text-surface-300">
+                      {weeklyWorkoutCount} / {profile.weeklyWorkoutGoal} 次
+                    </span>
+                  </div>
+                  <div className="h-2 rounded-full bg-surface-700 overflow-hidden">
+                    <div
+                      className="h-full rounded-full bg-brand-500 transition-all"
+                      style={{
+                        width: `${Math.min(100, (weeklyWorkoutCount / profile.weeklyWorkoutGoal) * 100)}%`,
+                      }}
+                    />
+                  </div>
+                </div>
+              )}
+
+              {/* 睡眠目标 */}
+              {profile.dailySleepGoalHours && lastSleepHours !== null && (
+                <div>
+                  <div className="flex justify-between text-sm mb-1">
+                    <span className="text-surface-400">昨晚睡眠</span>
+                    <span className="text-surface-300">
+                      {lastSleepHours.toFixed(1)} / {profile.dailySleepGoalHours} 小时
+                    </span>
+                  </div>
+                  <div className="h-2 rounded-full bg-surface-700 overflow-hidden">
+                    <div
+                      className={`h-full rounded-full transition-all ${
+                        lastSleepHours >= profile.dailySleepGoalHours
+                          ? "bg-violet-500"
+                          : "bg-amber-500"
+                      }`}
+                      style={{
+                        width: `${Math.min(100, (lastSleepHours / profile.dailySleepGoalHours) * 100)}%`,
+                      }}
+                    />
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+        )}
 
       {/* 快捷入口 */}
       <div className="grid gap-4 sm:grid-cols-3">

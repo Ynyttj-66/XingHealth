@@ -10,12 +10,10 @@ import { prisma } from "../lib/prisma";
 import type {
   UserProfile,
   WorkoutRecord,
-  DietRecord,
   SleepRecord,
   CreateUserProfile,
   UpdateUserProfile,
   CreateWorkoutRecord,
-  CreateDietRecord,
   CreateSleepRecord,
   ApiResponse,
   PaginatedResponse,
@@ -78,7 +76,7 @@ async function userProfileRoutes(server: FastifyInstance): Promise<void> {
     { preHandler: [server.authenticate] },
     async (
       request: FastifyRequest,
-      reply: FastifyReply,
+      _reply: FastifyReply,
     ): Promise<ApiResponse<UserProfile> | void> => {
       const userId = request.user.sub;
       const body = request.body as UpdateUserProfile;
@@ -191,100 +189,6 @@ async function workoutRoutes(server: FastifyInstance): Promise<void> {
 }
 
 // ============================================================
-// 饮食记录 CRUD
-// ============================================================
-
-async function legacyDietRoutes(server: FastifyInstance): Promise<void> {
-  server.get(
-    "/diets",
-    { preHandler: [server.authenticate] },
-    async (
-      request: FastifyRequest,
-    ): Promise<ApiResponse<PaginatedResponse<DietRecord>>> => {
-      const userId = request.user.sub;
-      const { page = "1", limit = "20" } = request.query as {
-        page?: string;
-        limit?: string;
-      };
-
-      const pageNum = Math.max(1, parseInt(page, 10) || 1);
-      const limitNum = Math.min(100, Math.max(1, parseInt(limit, 10) || 20));
-      const skip = (pageNum - 1) * limitNum;
-
-      const [data, total] = await Promise.all([
-        prisma.dietRecord.findMany({
-          where: { userId },
-          orderBy: { timestamp: "desc" },
-          skip,
-          take: limitNum,
-        }),
-        prisma.dietRecord.count({ where: { userId } }),
-      ]);
-
-      return {
-        success: true,
-        data: {
-          data: data as unknown as DietRecord[],
-          total,
-          page: pageNum,
-          limit: limitNum,
-          hasMore: skip + data.length < total,
-        },
-      } satisfies ApiResponse<PaginatedResponse<DietRecord>>;
-    },
-  );
-
-  server.post(
-    "/diets",
-    { preHandler: [server.authenticate] },
-    async (
-      request: FastifyRequest,
-      reply: FastifyReply,
-    ): Promise<ApiResponse<DietRecord> | void> => {
-      const userId = request.user.sub;
-      const body = request.body as CreateDietRecord;
-
-      const record = await prisma.dietRecord.create({
-        data: { ...body, userId },
-      });
-
-      return reply.status(201).send({
-        success: true,
-        data: record as unknown as DietRecord,
-      } satisfies ApiResponse<DietRecord>);
-    },
-  );
-
-  server.delete(
-    "/diets/:id",
-    { preHandler: [server.authenticate] },
-    async (
-      request: FastifyRequest,
-      reply: FastifyReply,
-    ): Promise<ApiResponse<null> | void> => {
-      const userId = request.user.sub;
-      const { id } = request.params as { id: string };
-
-      const record = await prisma.dietRecord.findFirst({
-        where: { id, userId },
-      });
-      if (!record) {
-        return reply.status(404).send({
-          success: false,
-          error: "记录不存在",
-        });
-      }
-
-      await prisma.dietRecord.delete({ where: { id } });
-      return {
-        success: true,
-        message: "已删除",
-      } satisfies ApiResponse<null>;
-    },
-  );
-}
-
-// ============================================================
 // 睡眠记录 CRUD
 // ============================================================
 
@@ -385,6 +289,5 @@ async function legacySleepRoutes(server: FastifyInstance): Promise<void> {
 export async function healthRoutes(server: FastifyInstance): Promise<void> {
   await userProfileRoutes(server);
   await workoutRoutes(server);
-  await legacyDietRoutes(server);
   await legacySleepRoutes(server);
 }

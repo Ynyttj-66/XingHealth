@@ -49,6 +49,8 @@ export enum SleepQuality {
 export interface UserProfile {
   /** 用户唯一标识 */
   id: string;
+  /** 登录邮箱 */
+  email?: string;
   /** 显示名称 */
   name: string;
   /** 年龄 */
@@ -59,6 +61,18 @@ export interface UserProfile {
   weight: number;
   /** 性别 */
   gender: Gender;
+  /** 每日卡路里目标 (kcal) */
+  dailyCalorieGoal?: number;
+  /** 每日蛋白质目标 (g) */
+  dailyProteinGoal?: number;
+  /** 每日碳水目标 (g) */
+  dailyCarbsGoal?: number;
+  /** 每日脂肪目标 (g) */
+  dailyFatGoal?: number;
+  /** 每周运动次数目标 */
+  weeklyWorkoutGoal?: number;
+  /** 每日睡眠时长目标 (小时) */
+  dailySleepGoalHours?: number;
 }
 
 // ============================================================
@@ -165,3 +179,40 @@ export type UpdateDietRecord = Partial<Omit<DietRecord, "id" | "userId">>;
 
 export type CreateSleepRecord = Omit<SleepRecord, "id">;
 export type UpdateSleepRecord = Partial<Omit<SleepRecord, "id" | "userId">>;
+
+// ============================================================
+// 认证相关类型（P1）
+// ============================================================
+
+export interface RegisterRequest {
+  email: string;
+  password: string;
+  name: string;
+  age: number;
+  height: number;
+  weight: number;
+  gender: Gender;
+}
+
+export interface LoginRequest {
+  email: string;
+  password: string;
+}
+
+export interface AuthResponse {
+  token: string;
+  profile: UserProfile;
+}
+
+// ============================================================
+// 目标更新类型（P6）
+// ============================================================
+
+export interface UpdateUserGoals {
+  dailyCalorieGoal?: number | null;
+  dailyProteinGoal?: number | null;
+  dailyCarbsGoal?: number | null;
+  dailyFatGoal?: number | null;
+  weeklyWorkoutGoal?: number | null;
+  dailySleepGoalHours?: number | null;
+}

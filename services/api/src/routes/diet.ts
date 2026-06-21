@@ -1,5 +1,6 @@
 // XingHealth API — 饮食记录路由
 // 端点：GET /api/diet · POST /api/diet · DELETE /api/diet/:id
+// 全部从 JWT 提取 userId，无需调用方传递
 
 import { FastifyInstance, FastifyRequest, FastifyReply } from "fastify";
 import { prisma } from "../lib/prisma";
@@ -7,7 +8,6 @@ import type {
   DietRecord,
   CreateDietRecord,
   ApiResponse,
-  MealType,
 } from "@xing-health/shared";
 
 // ============================================================
@@ -36,7 +36,7 @@ interface DietDateResponse {
 
 export async function dietRoutes(server: FastifyInstance): Promise<void> {
   // ==========================================================
-  // GET /api/diet?userId=xxx&date=2026-06-20
+  // GET /api/diet?date=2026-06-20
   // 查询某天饮食记录 + 当日营养汇总
   // ==========================================================
   server.get(
@@ -45,13 +45,14 @@ export async function dietRoutes(server: FastifyInstance): Promise<void> {
     async (
       request: FastifyRequest,
       reply: FastifyReply,
-    ): Promise<ApiResponse<DietDateResponse>> => {
-      const { userId, date } = request.query as { userId?: string; date?: string };
+    ): Promise<ApiResponse<DietDateResponse> | void> => {
+      const userId = request.user.sub;
+      const { date } = request.query as { date?: string };
 
-      if (!userId || !date) {
+      if (!date) {
         return reply.status(400).send({
           success: false,
-          error: "缺少必填参数：userId 和 date",
+          error: "缺少必填参数：date（日期，格式 YYYY-MM-DD）",
         });
       }
 
@@ -90,7 +91,10 @@ export async function dietRoutes(server: FastifyInstance): Promise<void> {
 
         return {
           success: true,
-          data: { records, totals },
+          data: {
+            records: records as unknown as DietRecord[],
+            totals,
+          },
         };
       } catch (err: unknown) {
         const message =
@@ -103,7 +107,7 @@ export async function dietRoutes(server: FastifyInstance): Promise<void> {
 
   // ==========================================================
   // POST /api/diet
-  // 新增饮食记录
+  // 新增饮食记录（userId 从 JWT 提取）
   // ==========================================================
   server.post(
     "/diet",
@@ -111,7 +115,8 @@ export async function dietRoutes(server: FastifyInstance): Promise<void> {
     async (
       request: FastifyRequest,
       reply: FastifyReply,
-    ): Promise<ApiResponse<DietRecord>> => {
+    ): Promise<ApiResponse<DietRecord> | void> => {
+      const userId = request.user.sub;
       const body = request.body as CreateDietRecord;
 
       // 基础校验
@@ -137,7 +142,7 @@ export async function dietRoutes(server: FastifyInstance): Promise<void> {
             carbs: body.carbs,
             fat: body.fat,
             mealType: body.mealType,
-            userId: body.userId,
+            userId, // 从 JWT 提取
             timestamp: body.timestamp ? new Date(body.timestamp) : new Date(),
           },
         });
@@ -157,7 +162,7 @@ export async function dietRoutes(server: FastifyInstance): Promise<void> {
 
   // ==========================================================
   // DELETE /api/diet/:id
-  // 删除饮食记录
+  // 删除饮食记录（验证所有权）
   // ==========================================================
   server.delete(
     "/diet/:id",
@@ -165,7 +170,8 @@ export async function dietRoutes(server: FastifyInstance): Promise<void> {
     async (
       request: FastifyRequest,
       reply: FastifyReply,
-    ): Promise<ApiResponse<null>> => {
+    ): Promise<ApiResponse<null> | void> => {
+      const userId = request.user.sub;
       const { id } = request.params as { id: string };
 
       if (!id) {
@@ -181,6 +187,14 @@ export async function dietRoutes(server: FastifyInstance): Promise<void> {
           return reply.status(404).send({
             success: false,
             error: "饮食记录不存在",
+          });
+        }
+
+        // 所有权检查
+        if (existing.userId !== userId) {
+          return reply.status(403).send({
+            success: false,
+            error: "无权删除此记录",
           });
         }
 

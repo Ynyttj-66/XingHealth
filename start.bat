@@ -95,17 +95,27 @@ if not exist "services\api\.env" (
 echo   [✓] .env 已配置
 
 :: ============================================================
-:: 7. 检查数据库初始化
+:: 7. 检查数据库初始化（表存在 + schema 最新）
 :: ============================================================
+set DB_READY=0
 docker compose exec -T postgres psql -U postgres -d xinghealth -c "SELECT 1 FROM user_profiles LIMIT 1" >nul 2>nul
-if %errorlevel% neq 0 (
-    echo   [!] 数据库未初始化，正在执行迁移...
+if %errorlevel% equ 0 (
+    :: 表存在 → 检查 schema 是否最新（是否有 email 列）
+    docker compose exec -T postgres psql -U postgres -d xinghealth -c "SELECT email FROM user_profiles LIMIT 1" >nul 2>nul
+    if !errorlevel! equ 0 set DB_READY=1
+)
+if !DB_READY! equ 0 (
+    echo   [!] 数据库需要初始化/更新...
     cd services\api
-    call npx prisma migrate dev --name init 2>nul
+    echo      → 同步 Schema（非交互模式）...
+    call npx prisma db push --accept-data-loss
+    echo      → 生成 Prisma Client...
+    call npx prisma generate
+    echo      → 填充种子数据...
     call npx prisma db seed 2>nul
     cd ..\..
 )
-echo   [✓] 数据库已初始化
+echo   [✓] 数据库已就绪
 
 :: ============================================================
 :: 8. 启动全部服务

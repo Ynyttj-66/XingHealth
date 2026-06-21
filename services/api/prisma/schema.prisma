@@ -10,15 +10,25 @@ datasource db {
 }
 
 // ============================================================
-// 用户档案
+// 用户档案（含认证信息 + 健康目标）
 // ============================================================
 model UserProfile {
   id     String @id @default(uuid())
+  email  String? @unique                           // 登录邮箱（P1）
+  passwordHash String? @map("password_hash")       // bcrypt 哈希（P1）
   name   String
   age    Int
   height Float
   weight Float
   gender String @default("other") // male | female | other
+
+  // 健康目标字段（P6，均可选）
+  dailyCalorieGoal   Float? @map("daily_calorie_goal")
+  dailyProteinGoal   Float? @map("daily_protein_goal")
+  dailyCarbsGoal     Float? @map("daily_carbs_goal")
+  dailyFatGoal       Float? @map("daily_fat_goal")
+  weeklyWorkoutGoal  Int?   @map("weekly_workout_goal")
+  dailySleepGoalHours Float? @map("daily_sleep_goal_hours")
 
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")

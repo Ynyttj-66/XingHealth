@@ -11,7 +11,8 @@ const MEAL_LABELS: Record<MealType, string> = {
 };
 
 export function Diet() {
-  const { diets, addDiet, removeDiet } = useHealthStore();
+  const { diets, totals, addDiet, removeDiet, loading, error, clearError } =
+    useHealthStore();
   const [showForm, setShowForm] = useState(false);
 
   const [form, setForm] = useState({
@@ -23,22 +24,35 @@ export function Diet() {
     fat: 15,
   });
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const [submitError, setSubmitError] = useState<string | null>(null);
+
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!form.foodName.trim()) return;
-    addDiet({
-      id: crypto.randomUUID(),
-      userId: "",
-      foodName: form.foodName.trim(),
-      mealType: form.mealType,
-      calories: form.calories,
-      protein: form.protein,
-      carbs: form.carbs,
-      fat: form.fat,
-      timestamp: new Date().toISOString(),
-    });
-    setShowForm(false);
-    setForm((prev) => ({ ...prev, foodName: "" }));
+    setSubmitError(null);
+    try {
+      await addDiet({
+        foodName: form.foodName.trim(),
+        mealType: form.mealType,
+        calories: form.calories,
+        protein: form.protein,
+        carbs: form.carbs,
+        fat: form.fat,
+        timestamp: new Date().toISOString(),
+      });
+      setShowForm(false);
+      setForm((prev) => ({ ...prev, foodName: "" }));
+    } catch {
+      setSubmitError(error ?? "保存失败");
+    }
+  };
+
+  const handleDelete = async (id: string) => {
+    try {
+      await removeDiet(id);
+    } catch {
+      // 错误由 store 管理
+    }
   };
 
   return (
@@ -51,15 +65,53 @@ export function Diet() {
           </h1>
           <p className="text-surface-400 mt-1">追踪每日营养摄入</p>
         </div>
-        <button onClick={() => setShowForm(!showForm)} className="btn-primary">
+        <button
+          onClick={() => {
+            setShowForm(!showForm);
+            setSubmitError(null);
+            clearError();
+          }}
+          disabled={loading}
+          className="btn-primary"
+        >
           <Plus className="h-4 w-4" />
           新增
         </button>
       </div>
 
+      {/* 今日营养汇总 */}
+      <div className="grid gap-4 sm:grid-cols-4">
+        {[
+          { label: "卡路里", value: totals.totalCalories, unit: "kcal", color: "text-orange-400" },
+          { label: "蛋白质", value: totals.totalProtein, unit: "g", color: "text-red-400" },
+          { label: "碳水", value: totals.totalCarbs, unit: "g", color: "text-amber-400" },
+          { label: "脂肪", value: totals.totalFat, unit: "g", color: "text-yellow-400" },
+        ].map((item) => (
+          <div key={item.label} className="card bg-surface-900/50 text-center">
+            <p className="text-xs text-surface-500 mb-1">{item.label}</p>
+            <p className={`text-xl font-bold ${item.color}`}>
+              {Math.round(item.value * 10) / 10}
+            </p>
+            <p className="text-xs text-surface-600">{item.unit}</p>
+          </div>
+        ))}
+      </div>
+
+      {/* 错误 */}
+      {error && (
+        <div className="rounded-lg bg-red-500/10 border border-red-500/20 px-4 py-3 text-sm text-red-400">
+          {error}
+        </div>
+      )}
+
       {showForm && (
         <div className="card">
           <form onSubmit={handleSubmit} className="space-y-4">
+            {submitError && (
+              <div className="rounded-lg bg-red-500/10 border border-red-500/20 px-4 py-3 text-sm text-red-400">
+                {submitError}
+              </div>
+            )}
             <div className="grid gap-4 sm:grid-cols-3">
               <div>
                 <label className="block text-sm font-medium text-surface-300 mb-1">
@@ -142,7 +194,9 @@ export function Diet() {
               </div>
             </div>
             <div className="flex gap-2">
-              <button type="submit" className="btn-primary">保存</button>
+              <button type="submit" disabled={loading} className="btn-primary">
+                {loading ? "保存中..." : "保存"}
+              </button>
               <button type="button" onClick={() => setShowForm(false)} className="btn-secondary">
                 取消
               </button>
@@ -151,7 +205,14 @@ export function Diet() {
         </div>
       )}
 
-      {diets.length === 0 ? (
+      {/* 加载指示器 */}
+      {loading && (
+        <div className="flex justify-center py-4">
+          <div className="animate-spin h-6 w-6 border-2 border-emerald-500 border-t-transparent rounded-full" />
+        </div>
+      )}
+
+      {!loading && diets.length === 0 ? (
         <div className="card text-center py-16">
           <UtensilsCrossed className="h-12 w-12 mx-auto text-surface-600 mb-4" />
           <p className="text-surface-500">还没有饮食记录</p>
@@ -181,7 +242,8 @@ export function Diet() {
                   </p>
                 </div>
                 <button
-                  onClick={() => removeDiet(d.id)}
+                  onClick={() => void handleDelete(d.id)}
+                  disabled={loading}
                   className="p-2 rounded-lg hover:bg-red-500/10 text-surface-500 hover:text-red-400 transition-colors"
                 >
                   <Trash2 className="h-4 w-4" />

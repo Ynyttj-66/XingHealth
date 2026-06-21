@@ -12,7 +12,6 @@ import type {
 // ============================================================
 
 export interface FetchDietParams {
-  userId: string;
   /** ISO 日期，例 "2026-06-20" */
   date: string;
 }
@@ -39,7 +38,7 @@ export interface DietDateResponse {
 
 /**
  * 查询某天饮食记录 + 当日营养汇总
- * GET /api/diet?userId=xxx&date=2026-06-20
+ * GET /api/diet?date=2026-06-20（userId 由后端从 JWT 提取）
  */
 export async function fetchDietByDate(
   params: FetchDietParams,
@@ -48,7 +47,6 @@ export async function fetchDietByDate(
     method: "GET",
     path: "/diet",
     params: {
-      userId: params.userId,
       date: params.date,
     },
   });
@@ -62,10 +60,10 @@ export async function fetchDietByDate(
 
 /**
  * 新增饮食记录
- * POST /api/diet
+ * POST /api/diet（userId 由后端从 JWT 提取）
  */
 export async function createDietRecord(
-  data: CreateDietRecord,
+  data: Omit<CreateDietRecord, "userId">,
 ): Promise<DietRecord> {
   const response = await apiRequest<ApiResponse<DietRecord>>({
     method: "POST",
@@ -82,7 +80,7 @@ export async function createDietRecord(
 
 /**
  * 删除饮食记录
- * DELETE /api/diet/:id
+ * DELETE /api/diet/:id（所有权由后端根据 JWT 校验）
  */
 export async function deleteDietRecord(id: string): Promise<void> {
   const response = await apiRequest<ApiResponse<null>>({

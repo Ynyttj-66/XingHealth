@@ -1,5 +1,6 @@
 import { Outlet, NavLink, useLocation } from "react-router-dom";
-import { Activity, UtensilsCrossed, Moon, User, Home } from "lucide-react";
+import { Activity, UtensilsCrossed, Moon, User, Home, LogOut } from "lucide-react";
+import { useAuthStore } from "../store/authStore";
 
 const NAV_ITEMS = [
   { to: "/", icon: Home, label: "首页" },
@@ -11,6 +12,11 @@ const NAV_ITEMS = [
 
 export function Layout() {
   const location = useLocation();
+  const { profile, logout } = useAuthStore();
+
+  const handleLogout = () => {
+    logout();
+  };
 
   return (
     <div className="flex h-screen overflow-hidden">
@@ -50,7 +56,19 @@ export function Layout() {
         </nav>
 
         {/* 底部信息 */}
-        <div className="mt-auto pt-6 border-t border-surface-800">
+        <div className="mt-auto pt-6 border-t border-surface-800 space-y-3">
+          {profile && (
+            <p className="text-sm text-surface-400 truncate">
+              {profile.name}
+            </p>
+          )}
+          <button
+            onClick={handleLogout}
+            className="flex items-center gap-2 text-xs text-surface-500 hover:text-red-400 transition-colors w-full"
+          >
+            <LogOut className="h-4 w-4" />
+            退出登录
+          </button>
           <p className="text-xs text-surface-600">XingHealth v1.0.0</p>
         </div>
       </aside>

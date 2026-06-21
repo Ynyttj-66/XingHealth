@@ -11,6 +11,8 @@ import { healthRoutes } from "./routes/health";
 import { dietRoutes } from "./routes/diet";
 import { foodSearchRoutes } from "./routes/food";
 import { dashboardRoutes } from "./routes/dashboard";
+import { authRoutes } from "./routes/auth";
+import { sleepAnalysisRoutes } from "./routes/sleepAnalysis";
 import type { PrismaClient } from "@prisma/client";
 
 // ============================================================
@@ -101,10 +103,12 @@ export async function buildServer(): Promise<FastifyInstance> {
 
   // ---------- 注册业务路由 ----------
 
+  await server.register(authRoutes, { prefix: "/api" });
   await server.register(healthRoutes, { prefix: "/api" });
   await server.register(dietRoutes, { prefix: "/api" });
   await server.register(foodSearchRoutes, { prefix: "/api" });
   await server.register(dashboardRoutes, { prefix: "/api" });
+  await server.register(sleepAnalysisRoutes, { prefix: "/api" });
 
   // 关闭时断开 Prisma
   server.addHook("onClose", async () => {

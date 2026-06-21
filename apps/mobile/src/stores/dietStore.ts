@@ -25,9 +25,9 @@ export interface DietState {
   error: string | null;
 
   /** 加载某天记录 */
-  fetchRecords: (params: { userId: string; date: string }) => Promise<void>;
+  fetchRecords: (params: { date: string }) => Promise<void>;
   /** 新增饮食记录 */
-  addRecord: (data: CreateDietRecord) => Promise<void>;
+  addRecord: (data: Omit<CreateDietRecord, "userId">) => Promise<void>;
   /** 删除饮食记录 */
   deleteRecord: (id: string) => Promise<void>;
   /** 清除错误 */
@@ -58,7 +58,7 @@ export const useDietStore = create<DietState>((set, get) => ({
   // ----------------------------------------------------------
   // 获取某天记录
   // ----------------------------------------------------------
-  fetchRecords: async (params: { userId: string; date: string }) => {
+  fetchRecords: async (params: { date: string }) => {
     set({ isLoading: true, error: null });
     try {
       const result: DietDateResponse = await fetchDietByDate(params);
@@ -77,7 +77,7 @@ export const useDietStore = create<DietState>((set, get) => ({
   // ----------------------------------------------------------
   // 新增记录（自动重新拉取当日汇总）
   // ----------------------------------------------------------
-  addRecord: async (data: CreateDietRecord) => {
+  addRecord: async (data: Omit<CreateDietRecord, "userId">) => {
     set({ isLoading: true, error: null });
     try {
       const newRecord = await createDietRecord(data);
