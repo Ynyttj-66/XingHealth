@@ -61,7 +61,7 @@ export const useDietStore = create<DietState>((set, get) => ({
   fetchRecords: async (params: { date: string }) => {
     set({ isLoading: true, error: null });
     try {
-      const result: DietDateResponse = await fetchDietByDate(params);
+      const result: DietDateResponse = await fetchDietByDate(params.date);
       set({
         records: result.records,
         totals: result.totals,

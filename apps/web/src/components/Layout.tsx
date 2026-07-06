@@ -1,4 +1,4 @@
-import { Outlet, NavLink, useLocation } from "react-router-dom";
+import { Outlet, NavLink, useLocation, useNavigate } from "react-router-dom";
 import { Activity, UtensilsCrossed, Moon, User, Home, LogOut } from "lucide-react";
 import { useAuthStore } from "../store/authStore";
 
@@ -12,10 +12,12 @@ const NAV_ITEMS = [
 
 export function Layout() {
   const location = useLocation();
+  const navigate = useNavigate();
   const { profile, logout } = useAuthStore();
 
   const handleLogout = () => {
     logout();
+    navigate("/login", { replace: true });
   };
 
   return (

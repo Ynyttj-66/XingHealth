@@ -1,11 +1,16 @@
 import { useState, type FormEvent } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useLocation } from "react-router-dom";
 import { useAuthStore } from "../store/authStore";
 import { Activity, LogIn } from "lucide-react";
 
 export function Login() {
   const navigate = useNavigate();
+  const location = useLocation();
   const { login, isLoading, error, clearError } = useAuthStore();
+
+  // 登录成功后跳回用户原本想访问的页面
+  const from =
+    (location.state as { from?: { pathname: string } })?.from?.pathname || "/";
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -14,7 +19,7 @@ export function Login() {
     e.preventDefault();
     try {
       await login(email, password);
-      navigate("/");
+      navigate(from, { replace: true });
     } catch {
       // 错误由 store 处理
     }

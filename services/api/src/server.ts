@@ -7,6 +7,10 @@ import Fastify, {
 } from "fastify";
 import cors from "@fastify/cors";
 import fjwt from "@fastify/jwt";
+import swagger from "@fastify/swagger";
+import swaggerUi from "@fastify/swagger-ui";
+import rateLimit from "@fastify/rate-limit";
+import helmet from "@fastify/helmet";
 import { healthRoutes } from "./routes/health";
 import { dietRoutes } from "./routes/diet";
 import { foodSearchRoutes } from "./routes/food";
@@ -70,6 +74,62 @@ export async function buildServer(): Promise<FastifyInstance> {
 
   await server.register(fjwt, {
     secret: process.env.JWT_SECRET || "dev-secret-change-me",
+  });
+
+  // 生产环境 JWT Secret 安全检查
+  if (
+    process.env.NODE_ENV === "production" &&
+    (!process.env.JWT_SECRET || process.env.JWT_SECRET === "dev-secret-change-me")
+  ) {
+    server.log.warn(
+      "⚠️  警告：生产环境使用了默认 JWT_SECRET，请设置环境变量 JWT_SECRET 为强随机值！",
+    );
+  }
+
+  // ---------- 安全插件 ----------
+
+  await server.register(helmet, {
+    contentSecurityPolicy: false, // Swagger UI 需要内联脚本
+  });
+
+  // 全局速率限制：每 IP 每分钟 100 请求
+  await server.register(rateLimit, {
+    max: 100,
+    timeWindow: "1 minute",
+    keyGenerator: (request) => {
+      return request.ip;
+    },
+  });
+
+  // ---------- Swagger API 文档 ----------
+
+  await server.register(swagger, {
+    openapi: {
+      info: {
+        title: "XingHealth API",
+        description: "跨平台健康追踪 App 后端 API",
+        version: "1.0.0",
+      },
+      servers: [{ url: "http://localhost:3001", description: "开发环境" }],
+      components: {
+        securitySchemes: {
+          bearerAuth: {
+            type: "http",
+            scheme: "bearer",
+            bearerFormat: "JWT",
+          },
+        },
+      },
+    },
+  });
+
+  await server.register(swaggerUi, {
+    routePrefix: "/docs",
+    uiConfig: {
+      docExpansion: "list",
+      deepLinking: true,
+      persistAuthorization: true,
+    },
   });
 
   // ---------- JWT 鉴权装饰器 ----------

@@ -38,7 +38,7 @@ interface AuthState {
 export const useAuthStore = create<AuthState>((set) => ({
   token: localStorage.getItem("xinghealth_jwt"),
   profile: null,
-  isAuthenticated: false,
+  isAuthenticated: !!localStorage.getItem("xinghealth_jwt"),
   isLoading: false,
   error: null,
 

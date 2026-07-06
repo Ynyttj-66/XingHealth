@@ -1,11 +1,15 @@
 // XingHealth Mobile — 睡眠分析 API 客户端
 // 调用 Python 睡眠分析微服务 (端口 3002)
 
+import Constants from "expo-constants";
+
 // ============================================================
 // 配置
 // ============================================================
 
-const SLEEP_SERVICE_BASE = "https://api.healthapp.com/sleep-analysis";
+const SLEEP_SERVICE_BASE: string =
+  (Constants.expoConfig?.extra?.sleepServiceUrl as string | undefined) ??
+  "http://localhost:3002";
 
 // ============================================================
 // 请求类型

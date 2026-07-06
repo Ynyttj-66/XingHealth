@@ -5,9 +5,14 @@
 import { FastifyInstance, FastifyRequest, FastifyReply } from "fastify";
 import { hash, compare } from "bcryptjs";
 import { prisma } from "../lib/prisma";
+import { validateBody } from "../lib/validate";
+import {
+  registerSchema,
+  loginSchema,
+  type RegisterInput,
+  type LoginInput,
+} from "../schemas/auth.schema";
 import type {
-  RegisterRequest,
-  LoginRequest,
   AuthResponse,
   ApiResponse,
   UserProfile,
@@ -18,8 +23,6 @@ import type {
 // ============================================================
 
 const SALT_ROUNDS = 10;
-const MIN_PASSWORD_LENGTH = 8;
-const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 // ============================================================
 // 工具函数
@@ -68,33 +71,12 @@ export async function authRoutes(server: FastifyInstance): Promise<void> {
   // ==========================================================
   server.post(
     "/auth/register",
+    { preHandler: [validateBody(registerSchema)] },
     async (
       request: FastifyRequest,
       reply: FastifyReply,
     ): Promise<ApiResponse<AuthResponse> | void> => {
-      const body = request.body as RegisterRequest;
-
-      // ---- 输入验证 ----
-      if (!body.email || !EMAIL_REGEX.test(body.email)) {
-        return reply.status(400).send({
-          success: false,
-          error: "请输入有效的邮箱地址",
-        });
-      }
-
-      if (!body.password || body.password.length < MIN_PASSWORD_LENGTH) {
-        return reply.status(400).send({
-          success: false,
-          error: `密码长度至少为 ${MIN_PASSWORD_LENGTH} 位`,
-        });
-      }
-
-      if (!body.name || body.name.trim().length === 0) {
-        return reply.status(400).send({
-          success: false,
-          error: "姓名不能为空",
-        });
-      }
+      const body = request.body as RegisterInput;
 
       // ---- 检查邮箱是否已注册 ----
       const existing = await prisma.userProfile.findUnique({
@@ -151,19 +133,12 @@ export async function authRoutes(server: FastifyInstance): Promise<void> {
   // ==========================================================
   server.post(
     "/auth/login",
+    { preHandler: [validateBody(loginSchema)] },
     async (
       request: FastifyRequest,
       reply: FastifyReply,
     ): Promise<ApiResponse<AuthResponse> | void> => {
-      const body = request.body as LoginRequest;
-
-      // ---- 输入验证 ----
-      if (!body.email || !body.password) {
-        return reply.status(400).send({
-          success: false,
-          error: "请输入邮箱和密码",
-        });
-      }
+      const body = request.body as LoginInput;
 
       // ---- 查找用户 ----
       const profile = await prisma.userProfile.findUnique({

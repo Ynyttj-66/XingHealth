@@ -7,14 +7,21 @@ import {
   type FastifyReply,
 } from "fastify";
 import { prisma } from "../lib/prisma";
+import { validateBody } from "../lib/validate";
+import {
+  createProfileSchema,
+  updateProfileSchema,
+  createWorkoutSchema,
+  createSleepSchema,
+  type CreateProfileInput,
+  type UpdateProfileInput,
+  type CreateWorkoutInput,
+  type CreateSleepInput,
+} from "../schemas/health.schema";
 import type {
   UserProfile,
   WorkoutRecord,
   SleepRecord,
-  CreateUserProfile,
-  UpdateUserProfile,
-  CreateWorkoutRecord,
-  CreateSleepRecord,
   ApiResponse,
   PaginatedResponse,
 } from "@xing-health/shared";
@@ -52,13 +59,13 @@ async function userProfileRoutes(server: FastifyInstance): Promise<void> {
 
   server.post(
     "/profile",
-    { preHandler: [server.authenticate] },
+    { preHandler: [server.authenticate, validateBody(createProfileSchema)] },
     async (
       request: FastifyRequest,
       reply: FastifyReply,
     ): Promise<ApiResponse<UserProfile> | void> => {
       const userId = request.user.sub;
-      const body = request.body as CreateUserProfile;
+      const body = request.body as CreateProfileInput;
 
       const profile = await prisma.userProfile.create({
         data: { id: userId, ...body },
@@ -73,13 +80,13 @@ async function userProfileRoutes(server: FastifyInstance): Promise<void> {
 
   server.put(
     "/profile",
-    { preHandler: [server.authenticate] },
+    { preHandler: [server.authenticate, validateBody(updateProfileSchema)] },
     async (
       request: FastifyRequest,
       _reply: FastifyReply,
     ): Promise<ApiResponse<UserProfile> | void> => {
       const userId = request.user.sub;
-      const body = request.body as UpdateUserProfile;
+      const body = request.body as UpdateProfileInput;
 
       const profile = await prisma.userProfile.update({
         where: { id: userId },
@@ -140,13 +147,13 @@ async function workoutRoutes(server: FastifyInstance): Promise<void> {
 
   server.post(
     "/workouts",
-    { preHandler: [server.authenticate] },
+    { preHandler: [server.authenticate, validateBody(createWorkoutSchema)] },
     async (
       request: FastifyRequest,
       reply: FastifyReply,
     ): Promise<ApiResponse<WorkoutRecord> | void> => {
       const userId = request.user.sub;
-      const body = request.body as CreateWorkoutRecord;
+      const body = request.body as CreateWorkoutInput;
 
       const record = await prisma.workoutRecord.create({
         data: { ...body, userId },
@@ -234,13 +241,13 @@ async function legacySleepRoutes(server: FastifyInstance): Promise<void> {
 
   server.post(
     "/sleeps",
-    { preHandler: [server.authenticate] },
+    { preHandler: [server.authenticate, validateBody(createSleepSchema)] },
     async (
       request: FastifyRequest,
       reply: FastifyReply,
     ): Promise<ApiResponse<SleepRecord> | void> => {
       const userId = request.user.sub;
-      const body = request.body as CreateSleepRecord;
+      const body = request.body as CreateSleepInput;
 
       const record = await prisma.sleepRecord.create({
         data: { ...body, userId },

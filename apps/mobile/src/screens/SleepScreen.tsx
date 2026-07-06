@@ -1,7 +1,7 @@
 // XingHealth Mobile — 睡眠记录屏幕
 // 功能：时间轮盘选择就寝/起床时间 → 提交分析 → 展示分析结果
 
-import { useState, useCallback } from "react";
+import { useState, useCallback, useLayoutEffect } from "react";
 import {
   Box,
   VStack,
@@ -20,6 +20,8 @@ import {
 import { MaterialIcons } from "@expo/vector-icons";
 import { format } from "date-fns";
 import { zhCN } from "date-fns/locale";
+import { useNavigation } from "@react-navigation/native";
+import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { TimeWheel } from "../components/TimeWheel";
 import {
   analyzeSleep,
@@ -129,6 +131,26 @@ function MetricCard({ label, value, unit, icon, color }: {
 // ============================================================
 
 export function SleepScreen(): JSX.Element {
+  // ---- 导航按钮 ----
+  const navigation = useNavigation<NativeStackNavigationProp<any>>();
+  useLayoutEffect(() => {
+    navigation.setOptions({
+      headerRight: () => (
+        <Pressable
+          onPress={() => navigation.navigate("SleepAnalysis")}
+          flexDirection="row"
+          alignItems="center"
+          mr={2}
+        >
+          <Icon as={MaterialIcons} name="trending-up" size="sm" color="#38BDF8" mr={1} />
+          <Text color="#38BDF8" fontSize="sm" fontWeight="bold">
+            趋势分析
+          </Text>
+        </Pressable>
+      ),
+    });
+  }, [navigation]);
+
   // ---- 时间轮盘状态 ----
   const now = new Date();
   const [bedHour, setBedHour] = useState(23);

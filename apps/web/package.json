@@ -14,13 +14,11 @@
   },
   "dependencies": {
     "@xing-health/shared": "workspace:*",
-    "@supabase/supabase-js": "^2.39.0",
     "react": "^18.2.0",
     "react-dom": "^18.2.0",
     "react-router-dom": "^6.21.1",
     "zustand": "^4.4.7",
     "date-fns": "^3.2.0",
-    "recharts": "^2.10.3",
     "lucide-react": "^0.303.0",
     "clsx": "^2.1.0"
   },

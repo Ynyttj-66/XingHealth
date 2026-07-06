@@ -8,12 +8,12 @@
 export interface ApiClientConfig {
   /** API 基础 URL */
   baseUrl: string;
-  /** 获取 JWT token */
-  getToken: () => string | null;
+  /** 获取 JWT token（支持同步和异步，移动端 SecureStore 为异步） */
+  getToken: () => string | null | Promise<string | null>;
   /** 设置 JWT token（登录时调用） */
-  setToken?: (token: string) => void;
+  setToken?: (token: string) => void | Promise<void>;
   /** 清除 JWT token（登出时调用） */
-  clearToken?: () => void;
+  clearToken?: () => void | Promise<void>;
   /** 未授权回调（token 过期时触发） */
   onUnauthorized?: () => void;
 }
@@ -31,9 +31,9 @@ interface ApiResponse<T> {
 
 export function createApiClient(config: ApiClientConfig) {
   // ---- 请求头 ----
-  function getHeaders(): HeadersInit {
+  async function getHeaders(): Promise<HeadersInit> {
     const headers: HeadersInit = { "Content-Type": "application/json" };
-    const token = config.getToken();
+    const token = await config.getToken();
     if (token) {
       headers["Authorization"] = `Bearer ${token}`;
     }
@@ -55,24 +55,40 @@ export function createApiClient(config: ApiClientConfig) {
 
     const init: RequestInit = {
       method,
-      headers: getHeaders(),
+      headers: await getHeaders(),
     };
     if (body !== undefined && method !== "GET") {
       init.body = JSON.stringify(body);
     }
 
-    const res = await fetch(url, init);
+    let res: Response;
+    try {
+      res = await fetch(url, init);
+    } catch (err: unknown) {
+      const message =
+        err instanceof TypeError && err.message === "Failed to fetch"
+          ? "无法连接到服务器，请确认 API 服务已启动 (pnpm dev:api)"
+          : err instanceof Error
+            ? err.message
+            : "网络请求失败";
+      throw new Error(message);
+    }
 
     // 401 → 触发回调
     if (res.status === 401) {
-      config.clearToken?.();
+      await config.clearToken?.();
       config.onUnauthorized?.();
     }
 
-    const json: ApiResponse<T> = await res.json();
+    let json: ApiResponse<T>;
+    try {
+      json = await res.json();
+    } catch {
+      throw new Error(`请求失败 (HTTP ${res.status})`);
+    }
 
     if (!json.success || json.data === undefined) {
-      throw new Error(json.error ?? "请求失败");
+      throw new Error(json.error ?? json.message ?? "请求失败");
     }
 
     return json.data;

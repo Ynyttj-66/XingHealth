@@ -1,7 +1,7 @@
 // XingHealth Mobile — 运动记录屏幕
 // 功能：运动类型选择 → 计时器 → 卡路里录入 → 提交保存
 
-import { useState, useRef, useEffect, useCallback } from "react";
+import { useState, useRef, useEffect, useCallback, useLayoutEffect } from "react";
 import {
   Box,
   VStack,
@@ -12,12 +12,15 @@ import {
   Input,
   Heading,
   Icon,
+  Pressable,
   Spinner,
   useToast,
   ScrollView,
   Divider,
 } from "native-base";
 import { MaterialIcons } from "@expo/vector-icons";
+import { useNavigation } from "@react-navigation/native";
+import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { useWorkoutStore } from "../stores/workoutStore";
 import { WorkoutType, type CreateWorkoutRecord } from "@xing-health/shared";
 
@@ -125,6 +128,26 @@ function secondsToMinutes(totalSeconds: number): number {
 // ============================================================
 
 export function WorkoutScreen(): JSX.Element {
+  // ---- 导航按钮 ----
+  const navigation = useNavigation<NativeStackNavigationProp<any>>();
+  useLayoutEffect(() => {
+    navigation.setOptions({
+      headerRight: () => (
+        <Pressable
+          onPress={() => navigation.navigate("WorkoutHistory")}
+          flexDirection="row"
+          alignItems="center"
+          mr={2}
+        >
+          <Icon as={MaterialIcons} name="history" size="sm" color="#38BDF8" mr={1} />
+          <Text color="#38BDF8" fontSize="sm" fontWeight="bold">
+            历史记录
+          </Text>
+        </Pressable>
+      ),
+    });
+  }, [navigation]);
+
   // ---- 状态 ----
   const [selectedType, setSelectedType] = useState<WorkoutType>(WorkoutType.Running);
   const [calories, setCalories] = useState("");

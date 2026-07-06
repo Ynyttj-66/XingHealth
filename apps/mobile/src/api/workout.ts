@@ -1,10 +1,9 @@
 // XingHealth Mobile — 运动记录 API
 
-import { apiRequest } from "./client";
+import { apiGet, apiPost, apiDelete } from "./client";
 import type {
   WorkoutRecord,
   CreateWorkoutRecord,
-  ApiResponse,
   PaginatedResponse,
 } from "@xing-health/shared";
 
@@ -14,9 +13,7 @@ import type {
 
 export interface FetchWorkoutsParams {
   userId: string;
-  /** ISO 日期字符串，例 2026-06-13 */
   startDate?: string;
-  /** ISO 日期字符串，例 2026-06-20 */
   endDate?: string;
   page?: number;
   limit?: number;
@@ -26,10 +23,7 @@ export interface FetchWorkoutsParams {
 // API 方法
 // ============================================================
 
-/**
- * 查询运动记录（分页 + 日期筛选）
- * GET /workouts?userId=xxx&startDate=xxx&endDate=xxx&page=1&limit=50
- */
+/** 查询运动记录（分页 + 日期筛选） */
 export async function fetchWorkouts(
   params: FetchWorkoutsParams,
 ): Promise<PaginatedResponse<WorkoutRecord>> {
@@ -38,58 +32,20 @@ export async function fetchWorkouts(
     page: String(params.page ?? 1),
     limit: String(params.limit ?? 50),
   };
+  if (params.startDate) queryParams.startDate = params.startDate;
+  if (params.endDate) queryParams.endDate = params.endDate;
 
-  if (params.startDate) {
-    queryParams.startDate = params.startDate;
-  }
-  if (params.endDate) {
-    queryParams.endDate = params.endDate;
-  }
-
-  const response = await apiRequest<ApiResponse<PaginatedResponse<WorkoutRecord>>>({
-    method: "GET",
-    path: "/workouts",
-    params: queryParams,
-  });
-
-  if (!response.success || !response.data) {
-    throw new Error(response.error ?? "获取运动记录失败");
-  }
-
-  return response.data;
+  return apiGet<PaginatedResponse<WorkoutRecord>>("/workouts", queryParams);
 }
 
-/**
- * 新增运动记录
- * POST /workouts — body 为 CreateWorkoutRecord（不含 id / userId）
- */
+/** 新增运动记录 */
 export async function createWorkout(
   data: CreateWorkoutRecord,
 ): Promise<WorkoutRecord> {
-  const response = await apiRequest<ApiResponse<WorkoutRecord>>({
-    method: "POST",
-    path: "/workouts",
-    body: data,
-  });
-
-  if (!response.success || !response.data) {
-    throw new Error(response.error ?? "保存运动记录失败");
-  }
-
-  return response.data;
+  return apiPost<WorkoutRecord>("/workouts", data);
 }
 
-/**
- * 删除运动记录
- * DELETE /workouts/:id
- */
+/** 删除运动记录 */
 export async function deleteWorkout(id: string): Promise<void> {
-  const response = await apiRequest<ApiResponse<null>>({
-    method: "DELETE",
-    path: `/workouts/${id}`,
-  });
-
-  if (!response.success) {
-    throw new Error(response.error ?? "删除运动记录失败");
-  }
+  await apiDelete<null>(`/workouts/${id}`);
 }

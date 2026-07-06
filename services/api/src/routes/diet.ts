@@ -4,9 +4,15 @@
 
 import { FastifyInstance, FastifyRequest, FastifyReply } from "fastify";
 import { prisma } from "../lib/prisma";
+import { validateBody, validateQuery } from "../lib/validate";
+import {
+  createDietSchema,
+  dietQuerySchema,
+  type CreateDietInput,
+  type DietQueryInput,
+} from "../schemas/diet.schema";
 import type {
   DietRecord,
-  CreateDietRecord,
   ApiResponse,
 } from "@xing-health/shared";
 
@@ -41,20 +47,13 @@ export async function dietRoutes(server: FastifyInstance): Promise<void> {
   // ==========================================================
   server.get(
     "/diet",
-    { preHandler: [server.authenticate] },
+    { preHandler: [server.authenticate, validateQuery(dietQuerySchema)] },
     async (
       request: FastifyRequest,
       reply: FastifyReply,
     ): Promise<ApiResponse<DietDateResponse> | void> => {
       const userId = request.user.sub;
-      const { date } = request.query as { date?: string };
-
-      if (!date) {
-        return reply.status(400).send({
-          success: false,
-          error: "缺少必填参数：date（日期，格式 YYYY-MM-DD）",
-        });
-      }
+      const { date } = request.query as DietQueryInput;
 
       // 计算当日起止时间
       const dayStart = new Date(date);
@@ -111,27 +110,13 @@ export async function dietRoutes(server: FastifyInstance): Promise<void> {
   // ==========================================================
   server.post(
     "/diet",
-    { preHandler: [server.authenticate] },
+    { preHandler: [server.authenticate, validateBody(createDietSchema)] },
     async (
       request: FastifyRequest,
       reply: FastifyReply,
     ): Promise<ApiResponse<DietRecord> | void> => {
       const userId = request.user.sub;
-      const body = request.body as CreateDietRecord;
-
-      // 基础校验
-      if (!body.foodName || body.foodName.trim().length === 0) {
-        return reply.status(400).send({
-          success: false,
-          error: "食物名称不能为空",
-        });
-      }
-      if (body.calories < 0) {
-        return reply.status(400).send({
-          success: false,
-          error: "卡路里不能为负数",
-        });
-      }
+      const body = request.body as CreateDietInput;
 
       try {
         const record = await prisma.dietRecord.create({

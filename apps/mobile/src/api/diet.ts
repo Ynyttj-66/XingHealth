@@ -1,20 +1,10 @@
 // XingHealth Mobile — 饮食记录 API
 
-import { apiRequest } from "./client";
+import { apiGet, apiPost, apiDelete } from "./client";
 import type {
   DietRecord,
   CreateDietRecord,
-  ApiResponse,
 } from "@xing-health/shared";
-
-// ============================================================
-// 请求参数
-// ============================================================
-
-export interface FetchDietParams {
-  /** ISO 日期，例 "2026-06-20" */
-  date: string;
-}
 
 // ============================================================
 // 响应类型
@@ -36,59 +26,21 @@ export interface DietDateResponse {
 // API 方法
 // ============================================================
 
-/**
- * 查询某天饮食记录 + 当日营养汇总
- * GET /api/diet?date=2026-06-20（userId 由后端从 JWT 提取）
- */
+/** 查询某天饮食记录 + 当日营养汇总 */
 export async function fetchDietByDate(
-  params: FetchDietParams,
+  date: string,
 ): Promise<DietDateResponse> {
-  const response = await apiRequest<ApiResponse<DietDateResponse>>({
-    method: "GET",
-    path: "/diet",
-    params: {
-      date: params.date,
-    },
-  });
-
-  if (!response.success || !response.data) {
-    throw new Error(response.error ?? "获取饮食记录失败");
-  }
-
-  return response.data;
+  return apiGet<DietDateResponse>("/diet", { date });
 }
 
-/**
- * 新增饮食记录
- * POST /api/diet（userId 由后端从 JWT 提取）
- */
+/** 新增饮食记录 */
 export async function createDietRecord(
   data: Omit<CreateDietRecord, "userId">,
 ): Promise<DietRecord> {
-  const response = await apiRequest<ApiResponse<DietRecord>>({
-    method: "POST",
-    path: "/diet",
-    body: data,
-  });
-
-  if (!response.success || !response.data) {
-    throw new Error(response.error ?? "保存饮食记录失败");
-  }
-
-  return response.data;
+  return apiPost<DietRecord>("/diet", data);
 }
 
-/**
- * 删除饮食记录
- * DELETE /api/diet/:id（所有权由后端根据 JWT 校验）
- */
+/** 删除饮食记录 */
 export async function deleteDietRecord(id: string): Promise<void> {
-  const response = await apiRequest<ApiResponse<null>>({
-    method: "DELETE",
-    path: `/diet/${id}`,
-  });
-
-  if (!response.success) {
-    throw new Error(response.error ?? "删除饮食记录失败");
-  }
+  await apiDelete<null>(`/diet/${id}`);
 }

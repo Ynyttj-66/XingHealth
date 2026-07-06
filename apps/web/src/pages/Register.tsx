@@ -1,12 +1,17 @@
 import { useState, type FormEvent } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useLocation } from "react-router-dom";
 import { useAuthStore } from "../store/authStore";
 import { Activity, UserPlus } from "lucide-react";
 import { Gender } from "@xing-health/shared";
 
 export function Register() {
   const navigate = useNavigate();
+  const location = useLocation();
   const { register, isLoading, error, clearError } = useAuthStore();
+
+  // 注册成功后跳回用户原本想访问的页面
+  const from =
+    (location.state as { from?: { pathname: string } })?.from?.pathname || "/";
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -20,7 +25,7 @@ export function Register() {
     e.preventDefault();
     try {
       await register(email, password, name, age, height, weight, gender);
-      navigate("/");
+      navigate(from, { replace: true });
     } catch {
       // 错误由 store 处理
     }

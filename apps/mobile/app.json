@@ -30,6 +30,10 @@
     "experiments": {
       "typedRoutes": true
     },
-    "scheme": "xinghealth"
+    "scheme": "xinghealth",
+    "extra": {
+      "apiBaseUrl": "http://localhost:3001/api",
+      "sleepServiceUrl": "http://localhost:3002"
+    }
   }
 }
